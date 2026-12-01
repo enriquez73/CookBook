@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import { Ingredient, Media, RecipeDetail, applianceLabel, functionLabel } from '../../core/models';
+import { CookingAppliance, Ingredient, Media, RecipeDetail, functionLabel } from '../../core/models';
 import { RecipeService } from '../../core/recipe.service';
 import { ButtonModule } from 'primeng/button';
 import { ScrollTopModule } from 'primeng/scrolltop';
@@ -21,6 +21,7 @@ export class RecipeDetailPage implements OnInit {
   protected readonly label = functionLabel;
   protected readonly recipe = signal<RecipeDetail | null>(null);
   protected readonly error = signal('');
+  private readonly appliances = signal<CookingAppliance[]>([]);
   protected readonly ingredientGroups = computed(() => {
     const groups: { name: string; items: Ingredient[] }[] = [];
     for (const i of this.recipe()?.ingredients ?? []) {
@@ -33,6 +34,7 @@ export class RecipeDetailPage implements OnInit {
   });
 
   ngOnInit(): void {
+    this.service.cookingAppliances().subscribe({ next: (a) => this.appliances.set(a) });
     this.service.get(this.id()).subscribe({
       next: (r) => this.recipe.set(r),
       error: () => this.error.set('Ricetta non trovata.'),
@@ -47,12 +49,8 @@ export class RecipeDetailPage implements OnInit {
   }
 
   protected applianceNames(recipe: RecipeDetail): string {
-    const values = recipe.cookingAppliances?.length
-      ? recipe.cookingAppliances
-      : recipe.cookingAppliance
-        ? [recipe.cookingAppliance]
-        : [];
-    return values.map(applianceLabel).join(' + ');
+    const names = new Map(this.appliances().map((a) => [a.slug, a.name]));
+    return recipe.cookingAppliances.map((slug) => names.get(slug) ?? slug).join(' + ');
   }
 
   protected embed(url: string): SafeResourceUrl | null {

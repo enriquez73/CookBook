@@ -97,6 +97,7 @@ app.MapGet("/health", () => Results.Ok(new
     timestampUtc = DateTime.UtcNow
 }));
 
+app.MapCookingAppliancesEndpoints();
 app.MapRecipesEndpoints();
 
 // Frontend Angular (wwwroot) con fallback SPA, escluse API, media, health e documentazione.

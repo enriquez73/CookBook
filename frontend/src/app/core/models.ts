@@ -1,16 +1,19 @@
 export type CookerFunction =
   | 'WhiteRice' | 'BrownRice' | 'Porridge' | 'Soup' | 'Steam' | 'Cake' | 'KeepWarm' | 'Other';
 
-export type CookingAppliance = 'RiceCooker' | 'AirFryer' | 'Stovetop';
+/** Attrezzatura di cottura gestita dal backend; le ricette la referenziano tramite `slug`. */
+export interface CookingAppliance {
+  slug: string;
+  name: string;
+  /** Se true le ricette che la usano devono indicare anche la funzione del cuociriso. */
+  requiresCookerFunction: boolean;
+}
 
-export const COOKING_APPLIANCES: { value: CookingAppliance; label: string }[] = [
-  { value: 'RiceCooker', label: 'Cuociriso' },
-  { value: 'AirFryer', label: 'Friggitrice ad aria' },
-  { value: 'Stovetop', label: 'Fornello / pentola / padella' },
-];
-
-export const applianceLabel = (v: CookingAppliance): string =>
-  COOKING_APPLIANCES.find((a) => a.value === v)?.label ?? v;
+export interface CookingApplianceRequest {
+  name: string;
+  slug?: string | null;
+  requiresCookerFunction?: boolean;
+}
 
 export const COOKER_FUNCTIONS: { value: CookerFunction; label: string }[] = [
   { value: 'WhiteRice', label: 'Riso bianco' },
@@ -48,9 +51,8 @@ export interface RecipeSummary {
   servings: number;
   cookingTimeMinutes: number;
   cookerFunction: CookerFunction | null;
-  cookingAppliances?: CookingAppliance[];
-  /** Campo singolo mantenuto dal backend per compatibilità con i client precedenti. */
-  cookingAppliance?: CookingAppliance;
+  /** Slug delle attrezzature usate. */
+  cookingAppliances: string[];
   usesSteamer: boolean;
   tags: string[];
   coverUrl: string | null;
@@ -65,9 +67,8 @@ export interface RecipeDetail {
   riceCups: number;
   cookingTimeMinutes: number;
   cookerFunction: CookerFunction | null;
-  cookingAppliances?: CookingAppliance[];
-  /** Campo singolo mantenuto dal backend per compatibilità con i client precedenti. */
-  cookingAppliance?: CookingAppliance;
+  /** Slug delle attrezzature usate. */
+  cookingAppliances: string[];
   usesSteamer: boolean;
   ingredients: Ingredient[];
   steps: string[];
@@ -85,7 +86,7 @@ export interface RecipeRequest {
   riceCups: number;
   cookingTimeMinutes: number;
   cookerFunction: CookerFunction | null;
-  cookingAppliances: CookingAppliance[];
+  cookingAppliances: string[];
   usesSteamer: boolean;
   ingredients: Ingredient[];
   steps: string[];
@@ -95,7 +96,8 @@ export interface RecipeRequest {
 
 export interface RecipeFilter {
   search?: string;
-  cookingAppliance?: CookingAppliance | '';
+  /** Slug dell'attrezzatura. */
+  cookingAppliance?: string;
   cookerFunction?: string;
   tag?: string;
   maxMinutes?: number | null;

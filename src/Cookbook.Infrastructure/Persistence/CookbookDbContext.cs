@@ -7,6 +7,7 @@ public sealed class CookbookDbContext(DbContextOptions<CookbookDbContext> option
 {
     public DbSet<Recipe> Recipes => Set<Recipe>();
     public DbSet<Tag> Tags => Set<Tag>();
+    public DbSet<CookingAppliance> CookingAppliances => Set<CookingAppliance>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -31,11 +32,19 @@ public sealed class CookbookDbContext(DbContextOptions<CookbookDbContext> option
             e.Property(x => x.ImageFileName).HasMaxLength(300);
             e.Property(x => x.ImageContentType).HasMaxLength(100);
         });
+        b.Entity<CookingAppliance>(e =>
+        {
+            e.ToTable("CookingAppliances");
+            e.Property(x => x.Slug).HasMaxLength(CookingAppliance.MaxSlugLength).IsRequired();
+            e.Property(x => x.Name).HasMaxLength(CookingAppliance.MaxNameLength).IsRequired();
+            e.HasIndex(x => x.Slug).IsUnique();
+            e.HasIndex(x => x.Name).IsUnique();
+        });
         b.Entity<RecipeCookingAppliance>(e =>
         {
             e.ToTable("RecipeCookingAppliances");
-            e.HasKey(x => new { x.RecipeId, x.Appliance });
-            e.Property(x => x.Appliance).HasConversion<string>().HasMaxLength(30);
+            e.HasKey(x => new { x.RecipeId, x.ApplianceId });
+            e.HasOne(x => x.Appliance).WithMany().HasForeignKey(x => x.ApplianceId).OnDelete(DeleteBehavior.Restrict);
         });
         b.Entity<Tag>(e =>
         {

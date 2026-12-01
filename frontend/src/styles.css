@@ -139,3 +139,8 @@ input, select, textarea {
   flex: 0 0 auto;
   min-width: 0;
 }
+
+.topbar-actions {
+  display: flex;
+  gap: .5rem;
+}

@@ -4,7 +4,6 @@ import { Router, RouterLink } from '@angular/router';
 import { forkJoin, Observable, of } from 'rxjs';
 import {
   COOKER_FUNCTIONS,
-  COOKING_APPLIANCES,
   CookingAppliance,
   CookerFunction,
   Ingredient,
@@ -24,7 +23,7 @@ interface FormModel {
   riceCups: number;
   cookingTimeMinutes: number;
   cookerFunction: CookerFunction | null;
-  cookingAppliances: CookingAppliance[];
+  cookingAppliances: string[];
   usesSteamer: boolean;
   ingredientGroups: IngredientGroupDraft[];
   steps: StepDraft[];
@@ -78,7 +77,7 @@ export class RecipeForm implements OnInit {
   private readonly router = inject(Router);
   private readonly changeDetector = inject(ChangeDetectorRef);
   protected readonly functions = COOKER_FUNCTIONS;
-  protected readonly appliances = COOKING_APPLIANCES;
+  protected readonly appliances = signal<CookingAppliance[]>([]);
   protected readonly existing = signal<Media[]>([]);
   protected readonly saving = signal(false);
   protected readonly error = signal('');
@@ -92,7 +91,7 @@ export class RecipeForm implements OnInit {
     riceCups: 1,
     cookingTimeMinutes: 20,
     cookerFunction: 'WhiteRice',
-    cookingAppliances: ['RiceCooker'],
+    cookingAppliances: [],
     usesSteamer: false,
     ingredientGroups: [emptyGroup()],
     steps: [emptyStep()],
@@ -101,6 +100,18 @@ export class RecipeForm implements OnInit {
 
   ngOnInit(): void {
     const id = this.id();
+    this.service.cookingAppliances().subscribe({
+      next: (list) => {
+        this.appliances.set(list);
+        // Nuova ricetta: parte dal cuociriso (la prima attrezzatura che richiede una funzione), se esiste.
+        if (!id && this.m.cookingAppliances.length === 0) {
+          const first = list.find((a) => a.requiresCookerFunction);
+          if (first) this.m.cookingAppliances = [first.slug];
+        }
+        this.changeDetector.markForCheck();
+      },
+      error: () => this.error.set('Impossibile caricare le attrezzature.'),
+    });
     if (!id) return;
     this.service.get(id).subscribe({
       next: (r) => {
@@ -111,9 +122,7 @@ export class RecipeForm implements OnInit {
           riceCups: r.riceCups,
           cookingTimeMinutes: r.cookingTimeMinutes,
           cookerFunction: r.cookerFunction,
-          cookingAppliances: r.cookingAppliances?.length
-            ? [...r.cookingAppliances]
-            : [r.cookingAppliance ?? 'RiceCooker'],
+          cookingAppliances: [...r.cookingAppliances],
           usesSteamer: r.usesSteamer,
           ingredientGroups: this.toGroups(r.ingredients),
           steps: r.stepDetails.map((step) => ({
@@ -202,10 +211,12 @@ export class RecipeForm implements OnInit {
   }
 
   protected usesRiceCooker(): boolean {
-    return this.m.cookingAppliances.includes('RiceCooker');
+    return this.appliances().some(
+      (a) => a.requiresCookerFunction && this.m.cookingAppliances.includes(a.slug),
+    );
   }
 
-  protected toggleAppliance(appliance: CookingAppliance, event: Event): void {
+  protected toggleAppliance(appliance: string, event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
     this.m.cookingAppliances = checked
       ? [...new Set([...this.m.cookingAppliances, appliance])]

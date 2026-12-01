@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Media, RecipeDetail, RecipeFilter, RecipeRequest, RecipeStep, RecipeSummary } from './models';
+import { CookingAppliance, CookingApplianceRequest, Media, RecipeDetail, RecipeFilter, RecipeRequest, RecipeStep, RecipeSummary } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class RecipeService {
@@ -35,6 +35,18 @@ export class RecipeService {
 
   tags(): Observable<string[]> {
     return this.http.get<string[]>('/api/tags');
+  }
+
+  cookingAppliances(): Observable<CookingAppliance[]> {
+    return this.http.get<CookingAppliance[]>('/api/cooking-appliances');
+  }
+
+  createCookingAppliance(body: CookingApplianceRequest): Observable<CookingAppliance> {
+    return this.http.post<CookingAppliance>('/api/cooking-appliances', body);
+  }
+
+  deleteCookingAppliance(slug: string): Observable<void> {
+    return this.http.delete<void>(`/api/cooking-appliances/${encodeURIComponent(slug)}`);
   }
 
   uploadMedia(id: string, file: File, caption?: string): Observable<Media> {

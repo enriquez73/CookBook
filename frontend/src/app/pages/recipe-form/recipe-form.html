@@ -9,11 +9,11 @@
   <fieldset>
     <legend>Attrezzature usate *</legend>
     <div class="row">
-      @for (a of appliances; track a.value) {
+      @for (a of appliances(); track a.slug) {
         <label class="appliance-option">
-          <input type="checkbox" [checked]="m.cookingAppliances.includes(a.value)"
-                 (change)="toggleAppliance(a.value, $event)" />
-          {{ a.label }}
+          <input type="checkbox" [checked]="m.cookingAppliances.includes(a.slug)"
+                 (change)="toggleAppliance(a.slug, $event)" />
+          {{ a.name }}
         </label>
       }
     </div>

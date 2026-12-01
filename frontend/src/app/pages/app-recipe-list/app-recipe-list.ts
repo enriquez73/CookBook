@@ -3,10 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
   COOKER_FUNCTIONS,
-  COOKING_APPLIANCES,
+  CookingAppliance,
   RecipeFilter,
   RecipeSummary,
-  applianceLabel,
   functionLabel,
 } from '../../core/models';
 import { RecipeService } from '../../core/recipe.service';
@@ -25,7 +24,14 @@ import { ButtonModule } from 'primeng/button';
 export class AppRecipeList implements OnInit {
   private readonly service = inject(RecipeService);
   protected readonly functions = COOKER_FUNCTIONS;
-  protected readonly appliances = COOKING_APPLIANCES;
+  protected readonly appliances = signal<CookingAppliance[]>([]);
+  protected readonly applianceOptions = computed(() => [
+    { label: 'Tutte le attrezzature', value: '' },
+    ...this.appliances().map((a) => ({ label: a.name, value: a.slug })),
+  ]);
+  private readonly applianceNameBySlug = computed(
+    () => new Map(this.appliances().map((a) => [a.slug, a.name])),
+  );
   protected readonly label = functionLabel;
   protected readonly recipes = signal<RecipeSummary[]>([]);
   protected readonly tags = signal<string[]>([]);
@@ -49,16 +55,13 @@ export class AppRecipeList implements OnInit {
   };
 
   protected applianceNames(recipe: RecipeSummary): string {
-    const values = recipe.cookingAppliances?.length
-      ? recipe.cookingAppliances
-      : recipe.cookingAppliance
-        ? [recipe.cookingAppliance]
-        : [];
-    return values.map(applianceLabel).join(' + ');
+    const names = this.applianceNameBySlug();
+    return recipe.cookingAppliances.map((slug) => names.get(slug) ?? slug).join(' + ');
   }
 
   ngOnInit(): void {
     this.service.tags().subscribe({ next: (t) => this.tags.set(t) });
+    this.service.cookingAppliances().subscribe({ next: (a) => this.appliances.set(a) });
     this.load();
   }
 

@@ -12,7 +12,6 @@ public static class RecipesEndpoints
     public static IEndpointRouteBuilder MapRecipesEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/cooker-functions", () => Enum.GetNames<CookerFunction>());
-        app.MapGet("/api/cooking-appliances", () => Enum.GetNames<CookingAppliance>());
 
         app.MapGet("/api/tags", async (CookbookDbContext db) =>
             await db.Tags.Where(t => t.Recipes.Any()).OrderBy(t => t.Name).Select(t => t.Name).ToListAsync());
@@ -50,10 +49,10 @@ public static class RecipesEndpoints
 
     private static IQueryable<Recipe> Full(CookbookDbContext db) =>
         db.Recipes.Include(r => r.Ingredients).Include(r => r.Steps).Include(r => r.Tags).Include(r => r.Media)
-            .Include(r => r.CookingAppliances);
+            .Include(r => r.CookingAppliances).ThenInclude(a => a.Appliance);
 
     private static async Task<IResult> List(
-        CookbookDbContext db, string? search, CookingAppliance? cookingAppliance, CookerFunction? cookerFunction, string? tag,
+        CookbookDbContext db, string? search, string? cookingAppliance, CookerFunction? cookerFunction, string? tag,
         int? maxMinutes, int? servings)
     {
         var q = db.Recipes.AsNoTracking().AsQueryable();
@@ -65,13 +64,18 @@ public static class RecipesEndpoints
                 || r.Ingredients.Any(i => i.Name.ToLower().Contains(s))
                 || r.Tags.Any(t => t.Name.ToLower().Contains(s)));
         }
-        if (cookingAppliance is not null) q = q.Where(r => r.CookingAppliances.Any(a => a.Appliance == cookingAppliance));
+        if (!string.IsNullOrWhiteSpace(cookingAppliance))
+        {
+            var applianceSlug = cookingAppliance.Trim().ToLowerInvariant();
+            q = q.Where(r => r.CookingAppliances.Any(a => a.Appliance.Slug == applianceSlug));
+        }
         if (cookerFunction is not null) q = q.Where(r => r.CookerFunction == cookerFunction);
         if (!string.IsNullOrWhiteSpace(tag)) q = q.Where(r => r.Tags.Any(t => t.Name == tag.Trim().ToLower()));
         if (maxMinutes is not null) q = q.Where(r => r.CookingTimeMinutes <= maxMinutes);
         if (servings is not null) q = q.Where(r => r.Servings == servings);
 
-        var recipes = await q.Include(r => r.Tags).Include(r => r.Media).Include(r => r.CookingAppliances)
+        var recipes = await q.Include(r => r.Tags).Include(r => r.Media)
+            .Include(r => r.CookingAppliances).ThenInclude(a => a.Appliance)
             .OrderByDescending(r => r.CreatedAt).ToListAsync();
         return Results.Ok(recipes.Select(ToSummary));
     }
@@ -84,11 +88,12 @@ public static class RecipesEndpoints
 
     private static async Task<IResult> Create(RecipeRequest req, CookbookDbContext db)
     {
-        if (Validate(req) is { } errors) return Results.ValidationProblem(errors);
+        var lookup = await LookupAppliances(req, db);
+        if (Validate(req, lookup) is { } errors) return Results.ValidationProblem(errors);
         if (req.StepIds?.Any(stepId => stepId is not null) == true)
             return Invalid("stepIds", "Una nuova ricetta non può riferirsi a passaggi già esistenti.");
         var r = new Recipe();
-        await Apply(r, req, db);
+        await Apply(r, req, lookup.Found, db);
         db.Recipes.Add(r);
         await db.SaveChangesAsync();
         return Results.Created($"/api/recipes/{r.Id}", ToDetail(r));
@@ -96,7 +101,8 @@ public static class RecipesEndpoints
 
     private static async Task<IResult> Update(Guid id, RecipeRequest req, CookbookDbContext db, MediaStorage storage)
     {
-        if (Validate(req) is { } errors) return Results.ValidationProblem(errors);
+        var lookup = await LookupAppliances(req, db);
+        if (Validate(req, lookup) is { } errors) return Results.ValidationProblem(errors);
         var r = await Full(db).AsSplitQuery().FirstOrDefaultAsync(x => x.Id == id);
         if (r is null) return Results.NotFound();
         if (req.StepIds?.Where(stepId => stepId is not null)
@@ -104,7 +110,7 @@ public static class RecipesEndpoints
             return Invalid("stepIds", "Uno dei passaggi indicati non appartiene a questa ricetta.");
         var previousStepFiles = r.Steps.ToDictionary(step => step.Id, step => step.ImageFileName);
         db.RemoveRange(r.Ingredients);
-        await Apply(r, req, db);
+        await Apply(r, req, lookup.Found, db);
         var retainedStepIds = r.Steps.Select(step => step.Id).ToHashSet();
         var removedStepFiles = previousStepFiles
             .Where(entry => !retainedStepIds.Contains(entry.Key) && entry.Value is not null)
@@ -311,7 +317,18 @@ public static class RecipesEndpoints
     private static IResult Invalid(string field, string message) =>
         Results.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] });
 
-    private static Dictionary<string, string[]>? Validate(RecipeRequest r)
+    /// <summary>Attrezzature richieste (slug normalizzati) e quelle effettivamente presenti a database.</summary>
+    private sealed record ApplianceLookup(int Requested, List<CookingAppliance> Found, List<string> Unknown);
+
+    private static async Task<ApplianceLookup> LookupAppliances(RecipeRequest req, CookbookDbContext db)
+    {
+        var slugs = RequestedAppliances(req).Select(s => s?.Trim().ToLowerInvariant() ?? string.Empty).Distinct().ToList();
+        var found = await db.CookingAppliances.Where(a => slugs.Contains(a.Slug)).ToListAsync();
+        var unknown = slugs.Where(s => found.All(a => a.Slug != s)).ToList();
+        return new ApplianceLookup(slugs.Count, found, unknown);
+    }
+
+    private static Dictionary<string, string[]>? Validate(RecipeRequest r, ApplianceLookup appliances)
     {
         var e = new Dictionary<string, string[]>();
         if (string.IsNullOrWhiteSpace(r.Title)) e["title"] = ["Il titolo è obbligatorio."];
@@ -323,37 +340,36 @@ public static class RecipesEndpoints
             e["stepIds"] = ["Gli identificativi devono corrispondere ai passaggi inviati."];
         else if (r.StepIds?.Where(id => id is not null).Select(id => id!.Value).Distinct().Count() != r.StepIds?.Count(id => id is not null))
             e["stepIds"] = ["Uno stesso passaggio non può essere inviato più volte."];
-        var appliances = RequestedAppliances(r);
-        if (appliances.Count == 0) e["cookingAppliances"] = ["Seleziona almeno un'attrezzatura."];
-        if (appliances.Any(a => !Enum.IsDefined(a))) e["cookingAppliances"] = ["Attrezzatura non valida."];
-        if (appliances.Contains(CookingAppliance.RiceCooker) && (r.CookerFunction is null || !Enum.IsDefined(r.CookerFunction.Value)))
+        if (appliances.Requested == 0) e["cookingAppliances"] = ["Seleziona almeno un'attrezzatura."];
+        else if (appliances.Unknown.Count > 0)
+            e["cookingAppliances"] = [$"Attrezzatura non valida: {string.Join(", ", appliances.Unknown)}."];
+        if (appliances.Found.Any(a => a.RequiresCookerFunction) && (r.CookerFunction is null || !Enum.IsDefined(r.CookerFunction.Value)))
             e["cookerFunction"] = ["Seleziona un programma valido per il cuociriso."];
         if (r.Ingredients?.Any(i => string.IsNullOrWhiteSpace(i.Name)) == true) e["ingredients"] = ["Ogni ingrediente deve avere un nome."];
         else if (r.Ingredients?.Any(i => i.Group?.Trim().Length > 100) == true) e["ingredients"] = ["Il nome della sezione è troppo lungo (max 100)."];
         return e.Count > 0 ? e : null;
     }
 
-    private static async Task Apply(Recipe r, RecipeRequest req, CookbookDbContext db)
+    private static async Task Apply(Recipe r, RecipeRequest req, List<CookingAppliance> appliances, CookbookDbContext db)
     {
         r.Title = req.Title.Trim();
         r.Description = string.IsNullOrWhiteSpace(req.Description) ? null : req.Description.Trim();
         r.Servings = req.Servings;
         r.RiceCups = req.RiceCups;
         r.CookingTimeMinutes = req.CookingTimeMinutes;
-        var existingAppliances = r.CookingAppliances.ToDictionary(item => item.Appliance);
-        var appliances = RequestedAppliances(req).Distinct().ToList();
-        var retainedAppliances = new HashSet<CookingAppliance>();
+        var existingAppliances = r.CookingAppliances.ToDictionary(item => item.ApplianceId);
+        var retainedAppliances = new HashSet<Guid>();
         r.CookingAppliances = appliances.Select(appliance =>
         {
-            if (existingAppliances.TryGetValue(appliance, out var existing))
+            if (existingAppliances.TryGetValue(appliance.Id, out var existing))
             {
-                retainedAppliances.Add(appliance);
+                retainedAppliances.Add(appliance.Id);
                 return existing;
             }
-            return new RecipeCookingAppliance { RecipeId = r.Id, Appliance = appliance };
+            return new RecipeCookingAppliance { RecipeId = r.Id, ApplianceId = appliance.Id, Appliance = appliance };
         }).ToList();
-        db.RemoveRange(existingAppliances.Values.Where(item => !retainedAppliances.Contains(item.Appliance)));
-        r.CookerFunction = appliances.Contains(CookingAppliance.RiceCooker) ? req.CookerFunction : null;
+        db.RemoveRange(existingAppliances.Values.Where(item => !retainedAppliances.Contains(item.ApplianceId)));
+        r.CookerFunction = appliances.Any(a => a.RequiresCookerFunction) ? req.CookerFunction : null;
         r.UsesSteamer = req.UsesSteamer;
         r.UpdatedAt = DateTime.UtcNow;
 
@@ -411,10 +427,11 @@ public static class RecipesEndpoints
         ? null
         : $"/media/{string.Join('/', step.ImageFileName.Split('/').Select(Uri.EscapeDataString))}";
 
-    private static List<CookingAppliance> RequestedAppliances(RecipeRequest req) =>
+    /// <summary>Slug della lista; per i vecchi client che inviano un solo valore (o nessuno) vale "rice-cooker".</summary>
+    private static List<string> RequestedAppliances(RecipeRequest req) =>
         req.CookingAppliances is not null
             ? req.CookingAppliances
-            : [req.CookingAppliance ?? CookingAppliance.RiceCooker];
+            : [req.CookingAppliance ?? "rice-cooker"];
 
     private static MediaDto ToMedia(RecipeMedia m) => new(m.Id, m.Kind, MediaUrl(m), m.Caption);
 
@@ -435,9 +452,12 @@ public static class RecipesEndpoints
         r.Media.OrderBy(m => m.Order).Select(ToMedia).ToList(),
         r.CreatedAt, r.UpdatedAt, PrimaryAppliance(r), Appliances(r));
 
-    private static List<CookingAppliance> Appliances(Recipe r) =>
-        r.CookingAppliances.Select(a => a.Appliance).Order().ToList();
+    private static List<string> Appliances(Recipe r) =>
+        r.CookingAppliances.Select(a => a.Appliance.Slug).Order(StringComparer.Ordinal).ToList();
 
-    private static CookingAppliance PrimaryAppliance(Recipe r) =>
-        Appliances(r).FirstOrDefault(CookingAppliance.RiceCooker);
+    /// <summary>Attrezzatura principale: quella che richiede un programma (cuociriso), altrimenti la prima per slug.</summary>
+    private static string PrimaryAppliance(Recipe r) =>
+        r.CookingAppliances.Select(a => a.Appliance)
+            .OrderByDescending(a => a.RequiresCookerFunction).ThenBy(a => a.Slug, StringComparer.Ordinal)
+            .Select(a => a.Slug).FirstOrDefault() ?? string.Empty;
 }

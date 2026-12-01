@@ -1,0 +1,55 @@
+<h1>Attrezzature</h1>
+<p class="muted">
+  Le attrezzature che puoi scegliere nelle ricette. Una attrezzatura usata da almeno una ricetta non può essere rimossa.
+</p>
+
+@if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+
+<form class="card" (ngSubmit)="add()" #f="ngForm">
+  <h3>Nuova attrezzatura</h3>
+  <div class="row">
+    <div>
+      <label for="name">Nome *</label>
+      <input pInputText id="name" name="name" [(ngModel)]="name" required maxlength="100"
+             placeholder="es. Forno ventilato" />
+    </div>
+    <div>
+      <label for="slug">Slug (facoltativo)</label>
+      <input pInputText id="slug" name="slug" [(ngModel)]="slug" maxlength="60"
+             pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="ricavato dal nome" />
+    </div>
+  </div>
+  <label>
+    <input type="checkbox" name="requires" [(ngModel)]="requiresCookerFunction" style="width:auto" />
+    Richiede la funzione del cuociriso nelle ricette
+  </label>
+  <div class="row">
+    <button pButton type="submit" [disabled]="saving() || f.invalid">
+      <span pButtonLabel>{{ saving() ? 'Salvataggio…' : 'Aggiungi' }}</span>
+    </button>
+    <a routerLink="/" pButton severity="secondary"><span pButtonLabel>Torna alle ricette</span></a>
+  </div>
+</form>
+
+@if (loading()) {
+  <p class="muted">Caricamento…</p>
+} @else {
+  <ul class="appliance-list">
+    @for (a of appliances(); track a.slug) {
+      <li class="card">
+        <div>
+          <strong>{{ a.name }}</strong>
+          <p class="muted">
+            {{ a.slug }}@if (a.requiresCookerFunction) { · richiede la funzione del cuociriso }
+          </p>
+        </div>
+        <button pButton severity="danger" size="small" type="button" (click)="remove(a)"
+                [attr.aria-label]="'Rimuovi ' + a.name">
+          <span pButtonLabel>Rimuovi</span>
+        </button>
+      </li>
+    } @empty {
+      <li class="muted">Nessuna attrezzatura.</li>
+    }
+  </ul>
+}

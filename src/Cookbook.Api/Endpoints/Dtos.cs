@@ -17,9 +17,15 @@ public sealed record RecipeRequest(
     List<IngredientDto>? Ingredients,
     List<string>? Steps,
     List<string>? Tags,
-    List<CookingAppliance>? CookingAppliances = null,
-    CookingAppliance? CookingAppliance = null,
+    List<string>? CookingAppliances = null,
+    string? CookingAppliance = null,
     List<Guid?>? StepIds = null);
+
+/// <summary>Attrezzatura di cottura; <c>Slug</c> è l'identificatore usato da filtri e ricette.</summary>
+public sealed record CookingApplianceDto(string Slug, string Name, bool RequiresCookerFunction);
+
+/// <summary>Nuova attrezzatura. Se <c>Slug</c> è omesso viene ricavato dal nome.</summary>
+public sealed record CookingApplianceRequest(string Name, string? Slug = null, bool RequiresCookerFunction = false);
 
 /// <summary>Descrive un passaggio della ricetta e l'eventuale immagine associata.</summary>
 public sealed record RecipeStepDto(Guid Id, string Text, string? ImageUrl);
@@ -35,8 +41,8 @@ public sealed record RecipeSummaryDto(
     List<string> Tags,
     string? CoverUrl,
     bool HasVideo,
-    CookingAppliance CookingAppliance,
-    List<CookingAppliance> CookingAppliances);
+    string CookingAppliance,
+    List<string> CookingAppliances);
 
 public sealed record RecipeDetailDto(
     Guid Id,
@@ -54,8 +60,8 @@ public sealed record RecipeDetailDto(
     List<MediaDto> Media,
     DateTime CreatedAt,
     DateTime UpdatedAt,
-    CookingAppliance CookingAppliance,
-    List<CookingAppliance> CookingAppliances);
+    string CookingAppliance,
+    List<string> CookingAppliances);
 
 public sealed record VideoUrlRequest(string Url, string? Caption);
 

@@ -55,7 +55,8 @@ public sealed class RecipeStep
 public sealed class RecipeCookingAppliance
 {
     public Guid RecipeId { get; set; }
-    public CookingAppliance Appliance { get; set; }
+    public Guid ApplianceId { get; set; }
+    public CookingAppliance Appliance { get; set; } = null!;
 }
 
 public sealed class Tag

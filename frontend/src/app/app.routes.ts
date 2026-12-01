@@ -21,5 +21,10 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/recipe-detail/recipe-detail').then((m) => m.RecipeDetailPage),
     title: 'Ricetta',
   },
+  {
+    path: 'attrezzature',
+    loadComponent: () => import('./pages/appliances/appliances').then((m) => m.AppliancesPage),
+    title: 'Attrezzature',
+  },
   { path: '**', redirectTo: '' },
 ];

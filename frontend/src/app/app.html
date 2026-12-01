@@ -1,8 +1,13 @@
 <header class="topbar">
   <a routerLink="/" class="brand">🍚 Ricette Cuociriso</a>
-  <a routerLink="/ricette/nuova" pButton>
-    <span pButtonLabel>+ Nuova ricetta</span>
-  </a>
+  <nav class="topbar-actions">
+    <a routerLink="/attrezzature" pButton severity="secondary">
+      <span pButtonLabel>Attrezzature</span>
+    </a>
+    <a routerLink="/ricette/nuova" pButton>
+      <span pButtonLabel>+ Nuova ricetta</span>
+    </a>
+  </nav>
 </header>
 <main class="container">
   <router-outlet />

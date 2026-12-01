@@ -30,7 +30,8 @@ cd frontend && npx ng build
 - `POST /api/recipes/{id}/media/image-url` (`{ url, caption }`): scarica immagini JPEG/PNG/WebP/GIF (max 15 MB) da URL HTTP(S) pubblico e le salva in `App_Data/media/images`
 - `POST /api/recipes/{id}/steps/{stepId}/image` (multipart `file`), `POST /api/recipes/{id}/steps/{stepId}/image-url` (`{ url }`) e `DELETE /api/recipes/{id}/steps/{stepId}/image`: carica, scarica o rimuove l'immagine associata al singolo passaggio; le risposte dettaglio espongono `stepDetails` con ID e `imageUrl`.
 - `POST /api/recipes/{id}/media/video-url` (`{ url, caption }`), `DELETE /api/recipes/{id}/media/{mediaId}`
-- `GET /api/tags`, `GET /api/cooker-functions`, `GET /api/cooking-appliances`, `GET /health`
+- `GET /api/cooking-appliances` (`[{ slug, name, requiresCookerFunction }]`), `POST /api/cooking-appliances` (`{ name, slug?, requiresCookerFunction? }`, slug ricavato dal nome se omesso, 409 se già esistente), `DELETE /api/cooking-appliances/{slug}` (409 se usata da almeno una ricetta)
+- `GET /api/tags`, `GET /api/cooker-functions`, `GET /health`
 
 Per eseguire un comando EF Core usando le credenziali del `.env` (il CLI `dotnet ef` non carica `.env` automaticamente):
 ```bash
@@ -40,7 +41,7 @@ ConnectionStrings__Default="Host=192.168.1.11;Port=5432;Database=cookbook_dev;Us
   --startup-project src/Cookbook.Api/Cookbook.Api.csproj --context CookbookDbContext --configuration Debug
 ```
 
-Attrezzature: `RiceCooker`, `AirFryer`, `Stovetop` (fornello con pentola/padella). Una ricetta può indicarne più di una nel campo `cookingAppliances`; `cookerFunction` è richiesta solo quando la lista include `RiceCooker`. Le ricette possono servire fino a 100 persone; `riceCups` indica le tazze di riso e può essere zero per ricette senza riso. Funzioni: riso bianco, integrale, porridge, zuppa, vapore, dolce, mantenimento caldo, altro.
+Attrezzature: gestite a database e identificate da uno slug. Quelle iniziali sono `rice-cooker` (cuociriso), `air-fryer` e `stovetop` (fornello con pentola/padella). Una ricetta può indicarne più di una, come slug, nel campo `cookingAppliances` (il filtro `cookingAppliance` usa lo stesso slug); `cookerFunction` è richiesta solo quando la lista include un'attrezzatura con `requiresCookerFunction` (oggi `rice-cooker`). Le ricette possono servire fino a 100 persone; `riceCups` indica le tazze di riso e può essere zero per ricette senza riso. Funzioni: riso bianco, integrale, porridge, zuppa, vapore, dolce, mantenimento caldo, altro.
 
 ## Test
 ```bash

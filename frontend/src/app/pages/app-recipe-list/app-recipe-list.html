@@ -6,9 +6,9 @@
     <p-select [options]="functions" optionLabel="label" optionValue="value"
               [(ngModel)]="filter.cookerFunction" (ngModelChange)="load()"
               placeholder="Tutte le funzioni" aria-label="Filtra per funzione" />
-    <p-select [options]="appliances" optionLabel="label" optionValue="value"
+    <p-select [options]="applianceOptions()" optionLabel="label" optionValue="value"
               [(ngModel)]="filter.cookingAppliance" (ngModelChange)="load()"
-              placeholder="Tutte le attrezzature" aria-label="Filtra per attrezzatura" />
+              aria-label="Filtra per attrezzatura" />
     <p-select [options]="tagOptions()" optionLabel="label" optionValue="value"
               [(ngModel)]="filter.tag" (ngModelChange)="load()"
               aria-label="Filtra per tag" />
