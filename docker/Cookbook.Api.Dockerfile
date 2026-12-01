@@ -1,4 +1,5 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+ARG TARGETARCH
 WORKDIR /src
 
 COPY ["Directory.Build.props", "./"]
@@ -8,10 +9,10 @@ COPY ["src/Cookbook.Api/Cookbook.Api.csproj", "src/Cookbook.Api/"]
 COPY ["src/Cookbook.Application/Cookbook.Application.csproj", "src/Cookbook.Application/"]
 COPY ["src/Cookbook.Domain/Cookbook.Domain.csproj", "src/Cookbook.Domain/"]
 COPY ["src/Cookbook.Infrastructure/Cookbook.Infrastructure.csproj", "src/Cookbook.Infrastructure/"]
-RUN dotnet restore "src/Cookbook.Api/Cookbook.Api.csproj"
+RUN dotnet restore "src/Cookbook.Api/Cookbook.Api.csproj" -a $TARGETARCH
 
 COPY . .
-RUN dotnet publish "src/Cookbook.Api/Cookbook.Api.csproj" -c Release -o /app/publish /p:UseAppHost=false \
+RUN dotnet publish "src/Cookbook.Api/Cookbook.Api.csproj" -c Release -a $TARGETARCH --no-self-contained -o /app/publish /p:UseAppHost=false \
     && rm -f /app/publish/appsettings.Development.json
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final

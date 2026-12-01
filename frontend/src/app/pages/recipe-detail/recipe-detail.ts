@@ -3,11 +3,12 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { CookingAppliance, Ingredient, Media, RecipeDetail, functionLabel } from '../../core/models';
 import { RecipeService } from '../../core/recipe.service';
+import { Badge } from 'primeng/badge';
 import { ButtonModule } from 'primeng/button';
 import { ScrollTopModule } from 'primeng/scrolltop';
 
 @Component({
-  imports: [RouterLink, ButtonModule, ScrollTopModule],
+  imports: [RouterLink, Badge, ButtonModule, ScrollTopModule],
   selector: 'app-recipe-detail',
   styleUrl: './recipe-detail.css',
   templateUrl: './recipe-detail.html',

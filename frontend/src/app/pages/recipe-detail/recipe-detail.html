@@ -30,34 +30,38 @@
     </figure>
   }
 
-  <div class="cols">
-    <section class="card">
-      <h2>Ingredienti</h2>
-      @for (g of ingredientGroups(); track $index) {
-        @if (g.name) { <h3>{{ g.name }}</h3> }
-        <ul>
-          @for (i of g.items; track $index) {
-            <li><strong>{{ i.quantity }}</strong> {{ i.name }}</li>
-          }
-        </ul>
-      }
-    </section>
-    <section class="card">
-      <h2>Preparazione</h2>
-
-      <ol>
-        @for (s of r.stepDetails; track s.id; let n = $index) {
-          <li>
-            <p>{{ s.text }}</p>
-            @if (s.imageUrl) {
-              <img class="step-image" [src]="s.imageUrl" [alt]="'Immagine del passo ' + (n + 1)" loading="lazy" />
-            }
-          </li>
+  <section class="panel ingredients">
+    <h2 class="section-title">Ingredienti</h2>
+    @for (g of ingredientGroups(); track $index) {
+      @if (g.name) { <h3 class="group-title">{{ g.name }}</h3> }
+      <ul class="ingredient-list">
+        @for (i of g.items; track $index) {
+          <li><span><strong>{{ i.name }}</strong>@if (i.quantity) { {{ i.quantity }} }</span></li>
         }
-      </ol>
-      <p-scrolltop />
-    </section>
-  </div>
+      </ul>
+    }
+  </section>
+
+  <section class="preparation">
+    <h2 class="section-title">Preparazione</h2>
+    <ol class="steps">
+      @for (s of r.stepDetails; track s.id; let n = $index) {
+        <li class="step" [class.step-no-image]="!s.imageUrl">
+          @if (s.imageUrl) {
+            <div class="step-figure">
+              <img class="step-image" [src]="s.imageUrl" [alt]="'Immagine del passo ' + (n + 1)" loading="lazy" />
+              <p-badge class="step-badge" [value]="n + 1" severity="warn" badgeSize="xlarge" aria-hidden="true" />
+            </div>
+          }
+          <p class="step-text">
+            @if (!s.imageUrl) { <p-badge class="step-chip" [value]="n + 1" severity="warn" aria-hidden="true" /> }
+            {{ s.text }}
+          </p>
+        </li>
+      }
+    </ol>
+    <p-scrolltop />
+  </section>
 } @else if (error()) {
   <p class="error">{{ error() }}</p>
 }
