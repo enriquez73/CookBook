@@ -4,6 +4,17 @@ namespace Cookbook.Api.Endpoints;
 
 public sealed record IngredientDto(string Name, string? Quantity, string? Group = null);
 
+/// <summary>Valori nutrizionali per porzione; ogni campo è facoltativo.</summary>
+public sealed record NutritionDto(
+    int? CaloriesKcal,
+    double? ProteinG,
+    double? CarbohydratesG,
+    double? SugarsG,
+    double? FatG,
+    double? SaturatedFatG,
+    double? FiberG,
+    double? SodiumMg);
+
 public sealed record MediaDto(Guid Id, MediaKind Kind, string Url, string? Caption);
 
 public sealed record RecipeRequest(
@@ -19,7 +30,8 @@ public sealed record RecipeRequest(
     List<string>? Tags,
     List<string>? CookingAppliances = null,
     string? CookingAppliance = null,
-    List<Guid?>? StepIds = null);
+    List<Guid?>? StepIds = null,
+    NutritionDto? Nutrition = null);
 
 /// <summary>Attrezzatura di cottura; <c>Slug</c> è l'identificatore usato da filtri e ricette.</summary>
 public sealed record CookingApplianceDto(string Slug, string Name, bool RequiresCookerFunction);
@@ -61,7 +73,8 @@ public sealed record RecipeDetailDto(
     DateTime CreatedAt,
     DateTime UpdatedAt,
     string CookingAppliance,
-    List<string> CookingAppliances);
+    List<string> CookingAppliances,
+    NutritionDto? Nutrition = null);
 
 public sealed record VideoUrlRequest(string Url, string? Caption);
 

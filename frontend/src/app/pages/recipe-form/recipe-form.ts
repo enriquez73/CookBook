@@ -9,6 +9,9 @@ import {
   Ingredient,
   Media,
   RecipeRequest,
+  NUTRITION_FIELDS,
+  Nutrition,
+  emptyNutrition,
 } from '../../core/models';
 import { RecipeService } from '../../core/recipe.service';
 import { ButtonModule } from 'primeng/button';
@@ -28,6 +31,7 @@ interface FormModel {
   ingredientGroups: IngredientGroupDraft[];
   steps: StepDraft[];
   tags: string;
+  nutrition: Nutrition;
 }
 
 interface IngredientGroupDraft {
@@ -77,6 +81,7 @@ export class RecipeForm implements OnInit {
   private readonly router = inject(Router);
   private readonly changeDetector = inject(ChangeDetectorRef);
   protected readonly functions = COOKER_FUNCTIONS;
+  protected readonly nutritionFields = NUTRITION_FIELDS;
   protected readonly appliances = signal<CookingAppliance[]>([]);
   protected readonly existing = signal<Media[]>([]);
   protected readonly saving = signal(false);
@@ -96,6 +101,7 @@ export class RecipeForm implements OnInit {
     ingredientGroups: [emptyGroup()],
     steps: [emptyStep()],
     tags: '',
+    nutrition: emptyNutrition(),
   };
 
   ngOnInit(): void {
@@ -124,6 +130,7 @@ export class RecipeForm implements OnInit {
           cookerFunction: r.cookerFunction,
           cookingAppliances: [...r.cookingAppliances],
           usesSteamer: r.usesSteamer,
+          nutrition: { ...emptyNutrition(), ...r.nutrition },
           ingredientGroups: this.toGroups(r.ingredients),
           steps: r.stepDetails.map((step) => ({
             key: step.id,
@@ -264,6 +271,9 @@ export class RecipeForm implements OnInit {
         .split(',')
         .map((t) => t.trim())
         .filter(Boolean),
+      nutrition: Object.values(this.m.nutrition).some((v) => v !== null && v !== undefined)
+        ? this.m.nutrition
+        : null,
     };
     const id = this.id();
     (id ? this.service.update(id, body) : this.service.create(body)).subscribe({

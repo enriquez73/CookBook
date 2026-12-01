@@ -42,6 +42,19 @@
     }
   </section>
 
+  @if (nutritionRows().length > 0) {
+    <p-panel class="nutrition" header="Valori nutrizionali per porzione" [toggleable]="true" [collapsed]="true">
+      <table class="nutrition-table">
+        @for (row of nutritionRows(); track row.key) {
+          <tr [class.nutrition-sub]="row.sub">
+            <th scope="row">{{ row.label }}</th>
+            <td>{{ row.value }} {{ row.unit }}</td>
+          </tr>
+        }
+      </table>
+    </p-panel>
+  }
+
   <section class="preparation">
     <h2 class="section-title">Preparazione</h2>
     <ol class="steps">

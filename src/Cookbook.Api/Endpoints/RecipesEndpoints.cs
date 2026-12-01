@@ -345,10 +345,23 @@ public static class RecipesEndpoints
             e["cookingAppliances"] = [$"Attrezzatura non valida: {string.Join(", ", appliances.Unknown)}."];
         if (appliances.Found.Any(a => a.RequiresCookerFunction) && (r.CookerFunction is null || !Enum.IsDefined(r.CookerFunction.Value)))
             e["cookerFunction"] = ["Seleziona un programma valido per il cuociriso."];
+        if (r.Nutrition is { } n && !NutritionValid(n))
+            e["nutrition"] = ["I valori nutrizionali devono essere numeri non negativi (calorie max 10000, grammi max 1000, sodio max 100000 mg)."];
         if (r.Ingredients?.Any(i => string.IsNullOrWhiteSpace(i.Name)) == true) e["ingredients"] = ["Ogni ingrediente deve avere un nome."];
         else if (r.Ingredients?.Any(i => i.Group?.Trim().Length > 100) == true) e["ingredients"] = ["Il nome della sezione è troppo lungo (max 100)."];
         return e.Count > 0 ? e : null;
     }
+
+    private static bool NutritionValid(NutritionDto n) =>
+        (n.CaloriesKcal is null or >= 0 and <= 10000)
+        && new[] { n.ProteinG, n.CarbohydratesG, n.SugarsG, n.FatG, n.SaturatedFatG, n.FiberG }
+            .All(v => v is null || double.IsFinite(v.Value) && v.Value is >= 0 and <= 1000)
+        && (n.SodiumMg is null || double.IsFinite(n.SodiumMg.Value) && n.SodiumMg.Value is >= 0 and <= 100000);
+
+    private static NutritionDto? ToNutrition(Recipe r) =>
+        r is { CaloriesKcal: null, ProteinG: null, CarbohydratesG: null, SugarsG: null, FatG: null, SaturatedFatG: null, FiberG: null, SodiumMg: null }
+            ? null
+            : new NutritionDto(r.CaloriesKcal, r.ProteinG, r.CarbohydratesG, r.SugarsG, r.FatG, r.SaturatedFatG, r.FiberG, r.SodiumMg);
 
     private static async Task Apply(Recipe r, RecipeRequest req, List<CookingAppliance> appliances, CookbookDbContext db)
     {
@@ -371,6 +384,15 @@ public static class RecipesEndpoints
         db.RemoveRange(existingAppliances.Values.Where(item => !retainedAppliances.Contains(item.ApplianceId)));
         r.CookerFunction = appliances.Any(a => a.RequiresCookerFunction) ? req.CookerFunction : null;
         r.UsesSteamer = req.UsesSteamer;
+        var nutrition = req.Nutrition;
+        r.CaloriesKcal = nutrition?.CaloriesKcal;
+        r.ProteinG = nutrition?.ProteinG;
+        r.CarbohydratesG = nutrition?.CarbohydratesG;
+        r.SugarsG = nutrition?.SugarsG;
+        r.FatG = nutrition?.FatG;
+        r.SaturatedFatG = nutrition?.SaturatedFatG;
+        r.FiberG = nutrition?.FiberG;
+        r.SodiumMg = nutrition?.SodiumMg;
         r.UpdatedAt = DateTime.UtcNow;
 
         r.Ingredients = (req.Ingredients ?? [])
@@ -450,7 +472,7 @@ public static class RecipesEndpoints
         r.Steps.OrderBy(s => s.Order).Select(ToStep).ToList(),
         r.Tags.Select(t => t.Name).Order().ToList(),
         r.Media.OrderBy(m => m.Order).Select(ToMedia).ToList(),
-        r.CreatedAt, r.UpdatedAt, PrimaryAppliance(r), Appliances(r));
+        r.CreatedAt, r.UpdatedAt, PrimaryAppliance(r), Appliances(r), ToNutrition(r));
 
     private static List<string> Appliances(Recipe r) =>
         r.CookingAppliances.Select(a => a.Appliance.Slug).Order(StringComparer.Ordinal).ToList();

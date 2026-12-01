@@ -58,6 +58,12 @@ namespace Cookbook.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("CaloriesKcal")
+                        .HasColumnType("integer");
+
+                    b.Property<double?>("CarbohydratesG")
+                        .HasColumnType("double precision");
+
                     b.Property<string>("CookerFunction")
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
@@ -72,11 +78,29 @@ namespace Cookbook.Infrastructure.Persistence.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
 
+                    b.Property<double?>("FatG")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("FiberG")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("ProteinG")
+                        .HasColumnType("double precision");
+
                     b.Property<double>("RiceCups")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("SaturatedFatG")
                         .HasColumnType("double precision");
 
                     b.Property<int>("Servings")
                         .HasColumnType("integer");
+
+                    b.Property<double?>("SodiumMg")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("SugarsG")
+                        .HasColumnType("double precision");
 
                     b.Property<string>("Title")
                         .IsRequired()

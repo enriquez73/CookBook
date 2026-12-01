@@ -19,6 +19,17 @@ public sealed class Recipe
     /// <summary>Programma del cuociriso, nullo per gli altri tipi di attrezzatura.</summary>
     public CookerFunction? CookerFunction { get; set; } = global::Cookbook.Domain.Entities.CookerFunction.WhiteRice;
     public bool UsesSteamer { get; set; }
+
+    // Valori nutrizionali per porzione, tutti facoltativi (null = non indicato).
+    public int? CaloriesKcal { get; set; }
+    public double? ProteinG { get; set; }
+    public double? CarbohydratesG { get; set; }
+    public double? SugarsG { get; set; }
+    public double? FatG { get; set; }
+    public double? SaturatedFatG { get; set; }
+    public double? FiberG { get; set; }
+    public double? SodiumMg { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 

@@ -48,6 +48,17 @@
   <label for="tags">Tag (separati da virgola)</label>
   <input pInputText id="tags" name="tags" [(ngModel)]="m.tags" placeholder="veloce, vegetariano" />
 
+  <h3>Valori nutrizionali per porzione <span class="muted">(facoltativi)</span></h3>
+  <div class="row">
+    @for (f of nutritionFields; track f.key) {
+      <div>
+        <label [for]="'nut-' + f.key">{{ f.label }} ({{ f.unit }})</label>
+        <input pInputText [id]="'nut-' + f.key" [name]="'nut-' + f.key" type="number" min="0" step="any"
+               [(ngModel)]="m.nutrition[f.key]" />
+      </div>
+    }
+  </div>
+
   <h3>Ingredienti</h3>
   @for (g of m.ingredientGroups; track g.key; let gi = $index) {
     <fieldset class="step-editor">

@@ -117,11 +117,16 @@ figure { margin: 1rem 0; }
   bottom: 0.75rem;
   min-width: 2.5rem;
   height: 2.5rem;
+  padding: 0 0.5rem;
+  /* Stessa forma per una o più cifre: PrimeNG rende tondo solo il caso a una cifra (p-badge-circle). */
+  border-radius: 0.5rem;
   font-size: 1.25rem;
 }
 
 .step-chip {
   margin-right: 0.4rem;
+  padding: 0 0.4rem;
+  border-radius: 0.35rem;
 }
 
 .step-text {
@@ -138,3 +143,10 @@ figure { margin: 1rem 0; }
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.nutrition { display: block; margin: 1.5rem 0; }
+.nutrition-table { width: 100%; border-collapse: collapse; }
+.nutrition-table th, .nutrition-table td { padding: .4rem 0; border-bottom: 1px solid var(--detail-line); text-align: left; font-weight: 400; }
+.nutrition-table th { font-weight: 600; }
+.nutrition-table td { text-align: right; }
+.nutrition-sub th { padding-left: 1rem; font-weight: 400; color: var(--detail-muted); }

@@ -31,6 +31,36 @@ export const functionLabel = (v: CookerFunction | null): string | null =>
 
 export interface Ingredient { name: string; quantity: string | null; group?: string | null; }
 
+/** Valori nutrizionali per porzione; ogni campo è facoltativo. */
+export interface Nutrition {
+  caloriesKcal: number | null;
+  proteinG: number | null;
+  carbohydratesG: number | null;
+  sugarsG: number | null;
+  fatG: number | null;
+  saturatedFatG: number | null;
+  fiberG: number | null;
+  sodiumMg: number | null;
+}
+
+export type NutritionKey = keyof Nutrition;
+
+export const NUTRITION_FIELDS: { key: NutritionKey; label: string; unit: string; sub?: boolean }[] = [
+  { key: 'caloriesKcal', label: 'Calorie', unit: 'kcal' },
+  { key: 'fatG', label: 'Grassi', unit: 'g' },
+  { key: 'saturatedFatG', label: 'di cui saturi', unit: 'g', sub: true },
+  { key: 'carbohydratesG', label: 'Carboidrati', unit: 'g' },
+  { key: 'sugarsG', label: 'di cui zuccheri', unit: 'g', sub: true },
+  { key: 'fiberG', label: 'Fibre', unit: 'g' },
+  { key: 'proteinG', label: 'Proteine', unit: 'g' },
+  { key: 'sodiumMg', label: 'Sodio', unit: 'mg' },
+];
+
+export const emptyNutrition = (): Nutrition => ({
+  caloriesKcal: null, proteinG: null, carbohydratesG: null, sugarsG: null,
+  fatG: null, saturatedFatG: null, fiberG: null, sodiumMg: null,
+});
+
 export interface Media {
   id: string;
   kind: 'Photo' | 'VideoFile' | 'VideoUrl';
@@ -77,6 +107,7 @@ export interface RecipeDetail {
   media: Media[];
   createdAt: string;
   updatedAt: string;
+  nutrition: Nutrition | null;
 }
 
 export interface RecipeRequest {
@@ -92,6 +123,7 @@ export interface RecipeRequest {
   steps: string[];
   stepIds: (string | null)[];
   tags: string[];
+  nutrition: Nutrition | null;
 }
 
 export interface RecipeFilter {

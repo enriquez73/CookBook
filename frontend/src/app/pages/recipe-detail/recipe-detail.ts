@@ -1,14 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import { CookingAppliance, Ingredient, Media, RecipeDetail, functionLabel } from '../../core/models';
+import { CookingAppliance, Ingredient, Media, NUTRITION_FIELDS, RecipeDetail, functionLabel } from '../../core/models';
 import { RecipeService } from '../../core/recipe.service';
 import { Badge } from 'primeng/badge';
+import { PanelModule } from 'primeng/panel';
 import { ButtonModule } from 'primeng/button';
 import { ScrollTopModule } from 'primeng/scrolltop';
 
 @Component({
-  imports: [RouterLink, Badge, ButtonModule, ScrollTopModule],
+  imports: [RouterLink, Badge, PanelModule, ButtonModule, ScrollTopModule],
   selector: 'app-recipe-detail',
   styleUrl: './recipe-detail.css',
   templateUrl: './recipe-detail.html',
@@ -20,6 +21,10 @@ export class RecipeDetailPage implements OnInit {
   private readonly router = inject(Router);
   private readonly sanitizer = inject(DomSanitizer);
   protected readonly label = functionLabel;
+  protected readonly nutritionRows = computed(() => {
+    const n = this.recipe()?.nutrition;
+    return n ? NUTRITION_FIELDS.filter((f) => n[f.key] !== null && n[f.key] !== undefined).map((f) => ({ ...f, value: n[f.key] as number })) : [];
+  });
   protected readonly recipe = signal<RecipeDetail | null>(null);
   protected readonly error = signal('');
   private readonly appliances = signal<CookingAppliance[]>([]);
