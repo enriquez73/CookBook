@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import { Media, RecipeDetail, applianceLabel, functionLabel } from '../../core/models';
+import { Ingredient, Media, RecipeDetail, applianceLabel, functionLabel } from '../../core/models';
 import { RecipeService } from '../../core/recipe.service';
 import { ButtonModule } from 'primeng/button';
 import { ScrollTopModule } from 'primeng/scrolltop';
@@ -21,6 +21,16 @@ export class RecipeDetailPage implements OnInit {
   protected readonly label = functionLabel;
   protected readonly recipe = signal<RecipeDetail | null>(null);
   protected readonly error = signal('');
+  protected readonly ingredientGroups = computed(() => {
+    const groups: { name: string; items: Ingredient[] }[] = [];
+    for (const i of this.recipe()?.ingredients ?? []) {
+      const name = i.group ?? '';
+      const last = groups.at(-1);
+      if (last && last.name === name) last.items.push(i);
+      else groups.push({ name, items: [i] });
+    }
+    return groups;
+  });
 
   ngOnInit(): void {
     this.service.get(this.id()).subscribe({

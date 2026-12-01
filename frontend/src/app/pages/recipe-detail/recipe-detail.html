@@ -33,11 +33,14 @@
   <div class="cols">
     <section class="card">
       <h2>Ingredienti</h2>
-      <ul>
-        @for (i of r.ingredients; track $index) {
-          <li><strong>{{ i.quantity }}</strong> {{ i.name }}</li>
-        }
-      </ul>
+      @for (g of ingredientGroups(); track $index) {
+        @if (g.name) { <h3>{{ g.name }}</h3> }
+        <ul>
+          @for (i of g.items; track $index) {
+            <li><strong>{{ i.quantity }}</strong> {{ i.name }}</li>
+          }
+        </ul>
+      }
     </section>
     <section class="card">
       <h2>Preparazione</h2>

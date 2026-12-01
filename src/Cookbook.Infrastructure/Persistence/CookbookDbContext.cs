@@ -24,6 +24,7 @@ public sealed class CookbookDbContext(DbContextOptions<CookbookDbContext> option
         });
         b.Entity<RecipeIngredient>().Property(x => x.Name).HasMaxLength(200).IsRequired();
         b.Entity<RecipeIngredient>().Property(x => x.Quantity).HasMaxLength(100);
+        b.Entity<RecipeIngredient>().Property(x => x.Group).HasMaxLength(100);
         b.Entity<RecipeStep>(e =>
         {
             e.Property(x => x.Text).HasMaxLength(4000).IsRequired();

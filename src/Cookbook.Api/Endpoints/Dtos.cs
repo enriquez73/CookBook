@@ -2,7 +2,7 @@ using Cookbook.Domain.Entities;
 
 namespace Cookbook.Api.Endpoints;
 
-public sealed record IngredientDto(string Name, string? Quantity);
+public sealed record IngredientDto(string Name, string? Quantity, string? Group = null);
 
 public sealed record MediaDto(Guid Id, MediaKind Kind, string Url, string? Caption);
 

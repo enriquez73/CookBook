@@ -37,6 +37,9 @@ public sealed class RecipeIngredient
 
     /// <summary>Quantità libera, es. "200 g" oppure "q.b.".</summary>
     public string? Quantity { get; set; }
+
+    /// <summary>Sezione della ricetta, es. "Per la pasta"; null se gli ingredienti non sono raggruppati.</summary>
+    public string? Group { get; set; }
 }
 
 public sealed class RecipeStep

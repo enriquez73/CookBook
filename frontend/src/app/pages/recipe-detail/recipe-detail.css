@@ -13,3 +13,8 @@ li { margin-bottom: .4rem; }
   border-radius: 0.75rem;
   object-fit: contain;
 }
+
+h2,
+h3 {
+  font-variant: small-caps;
+}

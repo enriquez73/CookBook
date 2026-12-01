@@ -26,7 +26,7 @@ export const COOKER_FUNCTIONS: { value: CookerFunction; label: string }[] = [
 export const functionLabel = (v: CookerFunction | null): string | null =>
   v ? COOKER_FUNCTIONS.find((f) => f.value === v)?.label ?? v : null;
 
-export interface Ingredient { name: string; quantity: string | null; }
+export interface Ingredient { name: string; quantity: string | null; group?: string | null; }
 
 export interface Media {
   id: string;

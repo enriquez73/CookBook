@@ -49,14 +49,27 @@
   <input pInputText id="tags" name="tags" [(ngModel)]="m.tags" placeholder="veloce, vegetariano" />
 
   <h3>Ingredienti</h3>
-  @for (i of m.ingredients; track $index; let n = $index) {
-    <div class="row">
-      <input pInputText [name]="'iq' + n" [(ngModel)]="i.quantity" placeholder="Quantità (es. 1 tazza)" />
-      <input pInputText [name]="'in' + n" [(ngModel)]="i.name" placeholder="Ingrediente" />
-      <button pButton severity="secondary" size="small" type="button" (click)="m.ingredients.splice(n, 1)" aria-label="Rimuovi"><span pButtonLabel>✕</span></button>
-    </div>
+  @for (g of m.ingredientGroups; track g.key; let gi = $index) {
+    <fieldset class="step-editor">
+      <legend>Sezione {{ gi + 1 }}</legend>
+      <div class="row">
+        <input pInputText [name]="'gn' + gi" [(ngModel)]="g.name" maxlength="100"
+               placeholder="Titolo sezione (es. Per la pasta) — facoltativo" aria-label="Titolo sezione" />
+        @if (m.ingredientGroups.length > 1) {
+          <button pButton severity="secondary" size="small" type="button" (click)="removeGroup(gi)" [attr.aria-label]="'Rimuovi sezione ' + (gi + 1)"><span pButtonLabel>Rimuovi sezione</span></button>
+        }
+      </div>
+      @for (i of g.items; track $index; let n = $index) {
+        <div class="row">
+          <input pInputText [name]="'iq' + gi + '-' + n" [(ngModel)]="i.quantity" placeholder="Quantità (es. 1 tazza)" />
+          <input pInputText [name]="'in' + gi + '-' + n" [(ngModel)]="i.name" placeholder="Ingrediente" />
+          <button pButton severity="secondary" size="small" type="button" (click)="g.items.splice(n, 1)" aria-label="Rimuovi"><span pButtonLabel>✕</span></button>
+        </div>
+      }
+      <button pButton severity="secondary" size="small" type="button" (click)="g.items.push({ name: '', quantity: '' })"><span pButtonLabel>+ Ingrediente</span></button>
+    </fieldset>
   }
-  <button pButton severity="secondary" size="small" type="button" (click)="m.ingredients.push({ name: '', quantity: '' })"><span pButtonLabel>+ Ingrediente</span></button>
+  <button pButton severity="secondary" size="small" type="button" (click)="addGroup()"><span pButtonLabel>+ Sezione</span></button>
 
   <h3>Preparazione</h3>
   @for (s of m.steps; track s.key; let n = $index) {

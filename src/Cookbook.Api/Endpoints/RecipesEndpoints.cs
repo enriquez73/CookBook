@@ -329,6 +329,7 @@ public static class RecipesEndpoints
         if (appliances.Contains(CookingAppliance.RiceCooker) && (r.CookerFunction is null || !Enum.IsDefined(r.CookerFunction.Value)))
             e["cookerFunction"] = ["Seleziona un programma valido per il cuociriso."];
         if (r.Ingredients?.Any(i => string.IsNullOrWhiteSpace(i.Name)) == true) e["ingredients"] = ["Ogni ingrediente deve avere un nome."];
+        else if (r.Ingredients?.Any(i => i.Group?.Trim().Length > 100) == true) e["ingredients"] = ["Il nome della sezione è troppo lungo (max 100)."];
         return e.Count > 0 ? e : null;
     }
 
@@ -360,7 +361,8 @@ public static class RecipesEndpoints
             .Select((i, n) => new RecipeIngredient
             {
                 Order = n, Name = i.Name.Trim(),
-                Quantity = string.IsNullOrWhiteSpace(i.Quantity) ? null : i.Quantity.Trim()
+                Quantity = string.IsNullOrWhiteSpace(i.Quantity) ? null : i.Quantity.Trim(),
+                Group = string.IsNullOrWhiteSpace(i.Group) ? null : i.Group.Trim()
             }).ToList();
         var existingSteps = r.Steps.ToDictionary(step => step.Id);
         var retainedSteps = new HashSet<Guid>();
@@ -426,7 +428,7 @@ public static class RecipesEndpoints
 
     private static RecipeDetailDto ToDetail(Recipe r) => new(
         r.Id, r.Title, r.Description, r.Servings, r.RiceCups, r.CookingTimeMinutes, r.CookerFunction, r.UsesSteamer,
-        r.Ingredients.OrderBy(i => i.Order).Select(i => new IngredientDto(i.Name, i.Quantity)).ToList(),
+        r.Ingredients.OrderBy(i => i.Order).Select(i => new IngredientDto(i.Name, i.Quantity, i.Group)).ToList(),
         r.Steps.OrderBy(s => s.Order).Select(s => s.Text).ToList(),
         r.Steps.OrderBy(s => s.Order).Select(ToStep).ToList(),
         r.Tags.Select(t => t.Name).Order().ToList(),

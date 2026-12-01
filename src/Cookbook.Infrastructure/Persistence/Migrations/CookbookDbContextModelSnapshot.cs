@@ -70,13 +70,12 @@ namespace Cookbook.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<string>("Appliance")
-                        .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
                     b.HasKey("RecipeId", "Appliance");
 
-                    b.ToTable("RecipeCookingAppliances");
+                    b.ToTable("RecipeCookingAppliances", (string)null);
                 });
 
             modelBuilder.Entity("Cookbook.Domain.Entities.RecipeIngredient", b =>
@@ -84,6 +83,10 @@ namespace Cookbook.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<string>("Group")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -105,15 +108,6 @@ namespace Cookbook.Infrastructure.Persistence.Migrations
                     b.HasIndex("RecipeId");
 
                     b.ToTable("RecipeIngredient");
-                });
-
-            modelBuilder.Entity("Cookbook.Domain.Entities.RecipeCookingAppliance", b =>
-                {
-                    b.HasOne("Cookbook.Domain.Entities.Recipe", null)
-                        .WithMany("CookingAppliances")
-                        .HasForeignKey("RecipeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("Cookbook.Domain.Entities.RecipeMedia", b =>
@@ -220,6 +214,15 @@ namespace Cookbook.Infrastructure.Persistence.Migrations
                     b.ToTable("RecipeTag");
                 });
 
+            modelBuilder.Entity("Cookbook.Domain.Entities.RecipeCookingAppliance", b =>
+                {
+                    b.HasOne("Cookbook.Domain.Entities.Recipe", null)
+                        .WithMany("CookingAppliances")
+                        .HasForeignKey("RecipeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Cookbook.Domain.Entities.RecipeIngredient", b =>
                 {
                     b.HasOne("Cookbook.Domain.Entities.Recipe", null)
@@ -264,15 +267,14 @@ namespace Cookbook.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Cookbook.Domain.Entities.Recipe", b =>
                 {
-                    b.Navigation("Ingredients");
-
                     b.Navigation("CookingAppliances");
+
+                    b.Navigation("Ingredients");
 
                     b.Navigation("Media");
 
                     b.Navigation("Steps");
                 });
-
 #pragma warning restore 612, 618
         }
     }

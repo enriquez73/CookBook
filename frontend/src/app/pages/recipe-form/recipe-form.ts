@@ -7,6 +7,7 @@ import {
   COOKING_APPLIANCES,
   CookingAppliance,
   CookerFunction,
+  Ingredient,
   Media,
   RecipeRequest,
 } from '../../core/models';
@@ -25,10 +26,22 @@ interface FormModel {
   cookerFunction: CookerFunction | null;
   cookingAppliances: CookingAppliance[];
   usesSteamer: boolean;
-  ingredients: { name: string; quantity: string }[];
+  ingredientGroups: IngredientGroupDraft[];
   steps: StepDraft[];
   tags: string;
 }
+
+interface IngredientGroupDraft {
+  key: string;
+  name: string;
+  items: { name: string; quantity: string }[];
+}
+
+const emptyGroup = (name = ''): IngredientGroupDraft => ({
+  key: crypto.randomUUID(),
+  name,
+  items: [{ name: '', quantity: '' }],
+});
 
 interface StepDraft {
   key: string;
@@ -81,7 +94,7 @@ export class RecipeForm implements OnInit {
     cookerFunction: 'WhiteRice',
     cookingAppliances: ['RiceCooker'],
     usesSteamer: false,
-    ingredients: [{ name: '', quantity: '' }],
+    ingredientGroups: [emptyGroup()],
     steps: [emptyStep()],
     tags: '',
   };
@@ -102,7 +115,7 @@ export class RecipeForm implements OnInit {
             ? [...r.cookingAppliances]
             : [r.cookingAppliance ?? 'RiceCooker'],
           usesSteamer: r.usesSteamer,
-          ingredients: r.ingredients.map((i) => ({ name: i.name, quantity: i.quantity ?? '' })),
+          ingredientGroups: this.toGroups(r.ingredients),
           steps: r.stepDetails.map((step) => ({
             key: step.id,
             id: step.id,
@@ -161,6 +174,29 @@ export class RecipeForm implements OnInit {
     this.m.steps.splice(index, 1);
   }
 
+  private toGroups(ingredients: Ingredient[]): IngredientGroupDraft[] {
+    const groups: IngredientGroupDraft[] = [];
+    for (const i of ingredients) {
+      const name = i.group ?? '';
+      let group = groups.at(-1);
+      if (!group || group.name !== name) {
+        group = { key: crypto.randomUUID(), name, items: [] };
+        groups.push(group);
+      }
+      group.items.push({ name: i.name, quantity: i.quantity ?? '' });
+    }
+    return groups.length ? groups : [emptyGroup()];
+  }
+
+  protected addGroup(): void {
+    this.m.ingredientGroups.push(emptyGroup());
+  }
+
+  protected removeGroup(index: number): void {
+    this.m.ingredientGroups.splice(index, 1);
+    if (!this.m.ingredientGroups.length) this.m.ingredientGroups.push(emptyGroup());
+  }
+
   protected addStep(): void {
     this.m.steps.push(emptyStep());
   }
@@ -202,9 +238,15 @@ export class RecipeForm implements OnInit {
       cookerFunction: this.usesRiceCooker() ? (this.m.cookerFunction ?? 'WhiteRice') : null,
       cookingAppliances: this.m.cookingAppliances,
       usesSteamer: this.usesRiceCooker() && this.m.usesSteamer,
-      ingredients: this.m.ingredients
-        .filter((i) => i.name.trim())
-        .map((i) => ({ name: i.name, quantity: i.quantity || null })),
+      ingredients: this.m.ingredientGroups.flatMap((g) =>
+        g.items
+          .filter((i) => i.name.trim())
+          .map((i) => ({
+            name: i.name,
+            quantity: i.quantity || null,
+            group: g.name.trim() || null,
+          })),
+      ),
       steps: activeSteps.map((step) => step.text.trim()),
       stepIds: activeSteps.map((step) => step.id),
       tags: this.m.tags
