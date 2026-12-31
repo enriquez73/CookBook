@@ -222,6 +222,7 @@ public static class RecipesEndpoints
     private static async Task<IResult> UploadMedia(
         Guid id, IFormFile file, string? caption, CookbookDbContext db, MediaStorage storage)
     {
+        if (caption?.Trim().Length > MaxCaptionLength) return CaptionTooLong();
         var r = await db.Recipes.Include(x => x.Media).FirstOrDefaultAsync(x => x.Id == id);
         if (r is null) return Results.NotFound();
 
@@ -234,18 +235,34 @@ public static class RecipesEndpoints
         if (file.Length == 0 || file.Length > (kind == MediaKind.Photo ? MaxPhotoBytes : MaxVideoBytes))
             return Invalid("file", "File vuoto o troppo grande.");
 
-        var stored = await storage.SaveAsync(file, type);
+        string stored;
+        if (kind == MediaKind.Photo)
+        {
+            await using var source = file.OpenReadStream();
+            var image = await storage.SaveImageAsync(source, type, MaxPhotoBytes, CancellationToken.None);
+            if (image is null) return Invalid("file", "Il file non contiene un'immagine valida o supera 15 MB.");
+            stored = image;
+        }
+        else stored = await storage.SaveAsync(file, type);
         var media = new RecipeMedia
         {
             Kind = kind, FileName = stored, ContentType = type,
             Caption = string.IsNullOrWhiteSpace(caption) ? null : caption.Trim(),
-            Order = r.Media.Count
+            Order = NextOrder(r)
         };
         media.RecipeId = id;
         r.Media.Add(media);
         db.Add(media);
         r.UpdatedAt = DateTime.UtcNow;
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch
+        {
+            storage.Delete(stored);
+            throw;
+        }
         return Results.Created($"/api/recipes/{id}", ToMedia(media));
     }
 
@@ -253,11 +270,13 @@ public static class RecipesEndpoints
     {
         if (!Uri.TryCreate(req.Url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
             return Invalid("url", "URL non valido.");
+        if (uri.ToString().Length > 2000) return Invalid("url", "L'URL del video è troppo lungo (max 2000).");
+        if (req.Caption?.Trim().Length > MaxCaptionLength) return CaptionTooLong();
         var r = await db.Recipes.Include(x => x.Media).FirstOrDefaultAsync(x => x.Id == id);
         if (r is null) return Results.NotFound();
         var media = new RecipeMedia
         {
-            Kind = MediaKind.VideoUrl, Url = uri.ToString(), Order = r.Media.Count,
+            Kind = MediaKind.VideoUrl, Url = uri.ToString(), Order = NextOrder(r),
             Caption = string.IsNullOrWhiteSpace(req.Caption) ? null : req.Caption.Trim()
         };
         media.RecipeId = id;
@@ -274,6 +293,7 @@ public static class RecipesEndpoints
     {
         var recipe = await db.Recipes.Include(x => x.Media).FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (recipe is null) return Results.NotFound();
+        if (req.Caption?.Trim().Length > MaxCaptionLength) return CaptionTooLong();
 
         var downloaded = await downloader.DownloadAsync(req.Url, cancellationToken);
         if (!downloaded.IsSuccess)
@@ -285,7 +305,7 @@ public static class RecipesEndpoints
             FileName = downloaded.FileName,
             ContentType = downloaded.ContentType,
             Caption = string.IsNullOrWhiteSpace(req.Caption) ? null : req.Caption.Trim(),
-            Order = recipe.Media.Count
+            Order = NextOrder(recipe)
         };
         media.RecipeId = id;
         recipe.Media.Add(media);
@@ -314,6 +334,12 @@ public static class RecipesEndpoints
         return Results.NoContent();
     }
 
+    private const int MaxCaptionLength = 300;
+
+    private static IResult CaptionTooLong() => Invalid("caption", "La didascalia è troppo lunga (max 300).");
+
+    private static int NextOrder(Recipe r) => r.Media.Count == 0 ? 0 : r.Media.Max(m => m.Order) + 1;
+
     private static IResult Invalid(string field, string message) =>
         Results.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] });
 
@@ -333,6 +359,7 @@ public static class RecipesEndpoints
         var e = new Dictionary<string, string[]>();
         if (string.IsNullOrWhiteSpace(r.Title)) e["title"] = ["Il titolo è obbligatorio."];
         else if (r.Title.Length > 200) e["title"] = ["Il titolo è troppo lungo (max 200)."];
+        if (r.Description?.Trim().Length > 4000) e["description"] = ["La descrizione è troppo lunga (max 4000)."];
         if (r.Servings is < 1 or > Recipe.MaxServings) e["servings"] = ["Le porzioni devono essere da 1 a 100."];
         if (r.RiceCups is < 0 or > 100) e["riceCups"] = ["Le tazze di riso devono essere da 0 a 100."];
         if (r.CookingTimeMinutes is < 0 or > 1440) e["cookingTimeMinutes"] = ["Tempo di cottura non valido."];
@@ -348,7 +375,10 @@ public static class RecipesEndpoints
         if (r.Nutrition is { } n && !NutritionValid(n))
             e["nutrition"] = ["I valori nutrizionali devono essere numeri non negativi (calorie max 10000, grammi max 1000, sodio max 100000 mg)."];
         if (r.Ingredients?.Any(i => string.IsNullOrWhiteSpace(i.Name)) == true) e["ingredients"] = ["Ogni ingrediente deve avere un nome."];
+        else if (r.Ingredients?.Any(i => i.Name.Trim().Length > 200) == true) e["ingredients"] = ["Il nome di un ingrediente è troppo lungo (max 200)."];
+        else if (r.Ingredients?.Any(i => i.Quantity?.Trim().Length > 100) == true) e["ingredients"] = ["La quantità di un ingrediente è troppo lunga (max 100)."];
         else if (r.Ingredients?.Any(i => i.Group?.Trim().Length > 100) == true) e["ingredients"] = ["Il nome della sezione è troppo lungo (max 100)."];
+        if (r.Steps?.Any(text => text?.Trim().Length > 4000) == true) e["steps"] = ["Il testo di un passaggio è troppo lungo (max 4000)."];
         return e.Count > 0 ? e : null;
     }
 
