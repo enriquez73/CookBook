@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { forkJoin, Observable, of } from 'rxjs';
+import { concat, Observable, of, toArray } from 'rxjs';
 import {
   COOKER_FUNCTIONS,
   CookingAppliance,
@@ -296,7 +296,7 @@ export class RecipeForm implements OnInit {
           uploads.push(this.service.addImageUrl(r.id, this.imageUrl.trim()));
         if (this.videoUrl.trim())
           uploads.push(this.service.addVideoUrl(r.id, this.videoUrl.trim()));
-        (uploads.length ? forkJoin(uploads) : of<unknown>(null)).subscribe({
+        (uploads.length ? concat(...uploads).pipe(toArray()) : of<unknown>(null)).subscribe({
           next: () => this.router.navigate(['/ricette', r.id]),
           error: () => {
             this.saving.set(false);
