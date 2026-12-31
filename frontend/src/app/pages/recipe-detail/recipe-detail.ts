@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, OnInit, signal, viewChild } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { CookingAppliance, Ingredient, Media, NUTRITION_FIELDS, RecipeDetail, functionLabel } from '../../core/models';
@@ -7,9 +7,10 @@ import { Badge } from 'primeng/badge';
 import { PanelModule } from 'primeng/panel';
 import { ButtonModule } from 'primeng/button';
 import { ScrollTopModule } from 'primeng/scrolltop';
+import { CookingMode } from './cooking-mode';
 
 @Component({
-  imports: [RouterLink, Badge, PanelModule, ButtonModule, ScrollTopModule],
+  imports: [RouterLink, Badge, PanelModule, ButtonModule, ScrollTopModule, CookingMode],
   selector: 'app-recipe-detail',
   styleUrl: './recipe-detail.css',
   templateUrl: './recipe-detail.html',
@@ -38,6 +39,17 @@ export class RecipeDetailPage implements OnInit {
     }
     return groups;
   });
+
+  /** Modalità cucina aperta; le spunte degli ingredienti restano solo per questa visita della pagina. */
+  protected readonly cooking = signal(false);
+  protected readonly checkedIngredients = signal<ReadonlySet<number>>(new Set());
+  private readonly cookButton = viewChild<ElementRef<HTMLElement>>('cookButton');
+
+  protected closeCooking(): void {
+    this.cooking.set(false);
+    // Il focus torna al bottone che ha aperto la modalità.
+    setTimeout(() => this.cookButton()?.nativeElement.focus());
+  }
 
   ngOnInit(): void {
     this.service.cookingAppliances().subscribe({ next: (a) => this.appliances.set(a) });

@@ -1,6 +1,7 @@
 @if (recipe(); as r) {
   <div class="row head">
     <h1>{{ r.title }}</h1>
+    <button #cookButton pButton type="button" severity="warn" (click)="cooking.set(true)"><span pButtonLabel>Modalità cucina</span></button>
     <a pButton [routerLink]="['/ricette', r.id, 'modifica']"><span pButtonLabel>Modifica</span></a>
     <button pButton severity="danger" type="button" (click)="remove()"><span pButtonLabel>Elimina</span></button>
   </div>
@@ -75,6 +76,10 @@
     </ol>
     <p-scrolltop />
   </section>
+  @if (cooking()) {
+    <app-cooking-mode [title]="r.title" [steps]="r.stepDetails" [ingredients]="r.ingredients"
+      [(checked)]="checkedIngredients" (closed)="closeCooking()" />
+  }
 } @else if (error()) {
   <p class="error">{{ error() }}</p>
 }

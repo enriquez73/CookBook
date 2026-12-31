@@ -1,0 +1,77 @@
+<dialog #dialog class="cook" aria-labelledby="cook-title" (cancel)="onCancel($event)" (keydown)="onKey($event)">
+  <header class="cook-bar">
+    <div class="cook-heading">
+      <p class="cook-eyebrow">Modalità cucina</p>
+      <h2 id="cook-title" class="cook-title">{{ title() }}</h2>
+    </div>
+    <button pButton type="button" severity="secondary" [outlined]="true" class="cook-close" (click)="close()" aria-label="Esci dalla modalità cucina (Esc)">
+      <span pButtonLabel>Esci</span>
+    </button>
+  </header>
+
+  <div class="cook-tools">
+    <button pButton type="button" severity="secondary" [text]="true" class="cook-toggle"
+      [attr.aria-expanded]="showIngredients()" aria-controls="cook-ingredients" (click)="showIngredients.set(!showIngredients())">
+      <span pButtonLabel>{{ showIngredients() ? 'Nascondi' : 'Mostra' }} ingredienti ({{ checkedCount() }}/{{ ingredients().length }})</span>
+    </button>
+    @if (timer(); as t) {
+      <div class="cook-timer" [class.done]="t.done" role="timer" aria-label="Timer">
+        <span class="cook-clock">{{ clock(t.remaining) }}</span>
+        <span class="cook-timer-step">passaggio {{ t.step + 1 }}</span>
+        <button pButton type="button" size="small" [text]="true" severity="secondary" (click)="cancelTimer()">
+          <span pButtonLabel>{{ t.done ? 'Chiudi' : 'Annulla' }}</span>
+        </button>
+      </div>
+    }
+  </div>
+  <p class="sr-only" aria-live="assertive">@if (timer()?.done) { Tempo scaduto per il passaggio {{ timer()!.step + 1 }}. }</p>
+
+  @if (showIngredients()) {
+    <section id="cook-ingredients" class="cook-ingredients" aria-label="Ingredienti">
+      <ul>
+        @for (i of ingredients(); track $index; let k = $index) {
+          <li>
+            <label [class.checked]="checked().has(k)">
+              <input type="checkbox" [checked]="checked().has(k)" (change)="toggle(k)" />
+              <span><strong>{{ i.name }}</strong>@if (i.quantity) { {{ i.quantity }} }@if (i.group) { <span class="cook-group">· {{ i.group }}</span> }</span>
+            </label>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <main class="cook-stage">
+    @if (step(); as s) {
+      <div class="cook-step" aria-live="polite" aria-atomic="true">
+        <p class="cook-progress">Passaggio {{ index() + 1 }} di {{ steps().length }}</p>
+        @if (s.imageUrl) {
+          <img class="cook-image" [src]="s.imageUrl" [alt]="'Immagine del passaggio ' + (index() + 1)" />
+        }
+        <p class="cook-text">{{ s.text }}</p>
+      </div>
+      @if (duration(); as d) {
+        @if (timer()?.step !== index() || timer()?.done) {
+          <button pButton type="button" severity="warn" class="cook-start" (click)="startTimer(d.seconds)">
+            <span pButtonLabel>Avvia timer · {{ clock(d.seconds) }}</span>
+          </button>
+        }
+      }
+    } @else {
+      <p class="cook-text">Questa ricetta non ha passaggi.</p>
+    }
+  </main>
+
+  <nav class="cook-nav" aria-label="Passaggi">
+    <button pButton type="button" severity="secondary" [outlined]="true" size="large" [disabled]="index() === 0" (click)="go(-1)">
+      <span pButtonLabel>← Indietro</span>
+    </button>
+    <div class="cook-dots" aria-hidden="true">
+      @for (s of steps(); track s.id; let k = $index) { <span [class.on]="k === index()"></span> }
+    </div>
+    <!-- Un solo bottone (non due in @if) così il focus non si perde arrivando all'ultimo passaggio. -->
+    <button #nextBtn pButton type="button" size="large" (click)="isLast() ? close() : go(1)">
+      <span pButtonLabel>{{ isLast() ? 'Fine' : 'Avanti →' }}</span>
+    </button>
+  </nav>
+</dialog>
