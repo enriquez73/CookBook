@@ -1,6 +1,10 @@
 <header class="topbar">
   <a routerLink="/" class="brand">Ricette <em>Cuociriso</em></a>
   <nav class="topbar-actions">
+    <button type="button" class="theme-toggle" (click)="theme.cycle()"
+            [attr.aria-label]="themeLabel() + ' (clic per cambiare)'" [title]="themeLabel()">
+      <span aria-hidden="true">{{ themeIcon() }}</span>
+    </button>
     <a routerLink="/attrezzature" pButton [text]="true" severity="secondary">
       <span pButtonLabel>Attrezzature</span>
     </a>

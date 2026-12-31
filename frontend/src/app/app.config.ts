@@ -51,6 +51,7 @@ export const appConfig: ApplicationConfig = {
     providePrimeNG({
       theme: {
         preset: CookbookPreset,
+        options: { darkModeSelector: '.app-dark' },
       },
       license:
         'eyJpZCI6ImJjNGQyMTA5LTljNWItNGRhMS1hNmI5LTJhOGEyMmY5MGY5MCIsInByb2R1Y3QiOiJwcmltZXVpIiwidGllciI6ImNvbW11bml0eSIsInR5cGUiOiJkZXYiLCJpYXQiOjE3OTUzNTQxODcsImV4cCI6MTgyNjg5MDE4N30.yGjNv6sEDSNtpIerqHCMRnjf1dXEcl8lV-AXgd_7f2TG1eW_x57tG_M9M2KSO-wxty8mwsnycvnoSFvwFbQQBg',

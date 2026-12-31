@@ -6,6 +6,14 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <script>
+    // Applica subito il tema salvato (vedi ThemeService), così la pagina non lampeggia.
+    (function () {
+      var mode = localStorage.getItem('cookbook-theme');
+      var dark = mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+      if (dark) document.documentElement.classList.add('app-dark');
+    })();
+  </script>
 </head>
 <body>
   <app-root></app-root>

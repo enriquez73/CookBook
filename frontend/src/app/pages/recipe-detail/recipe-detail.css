@@ -6,9 +6,9 @@ figure { margin: 1rem 0; }
 /* Accento della pagina di dettaglio (stesso arancione del badge di PrimeNG). */
 :host {
   --detail-accent: #f28c1b;
-  --detail-panel: light-dark(#f6f6f8, #1f2321);
+  --detail-panel: light-dark(#f3ede4, #24201c);
   --detail-muted: light-dark(#8a8794, #a3a29c);
-  --detail-line: light-dark(#e3e1e8, #343a36);
+  --detail-line: light-dark(#e6ddd0, #36312b);
   display: block;
 }
 
