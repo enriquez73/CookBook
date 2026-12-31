@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "frontend",
+      "runtimeExecutable": "C:/Users/enricop/AppData/Roaming/fnm/node-versions/v26.13.1/installation/node.exe",
+      "runtimeArgs": ["C:/projects/CookBook/frontend/node_modules/@angular/cli/bin/ng.js", "serve"],
+      "cwd": "frontend",
+      "port": 4200
+    }
+  ]
+}

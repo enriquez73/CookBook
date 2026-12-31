@@ -489,3 +489,6 @@ node_modules/
 dist/
 .angular/
 src/Cookbook.Api/wwwroot/
+
+
+graphify-out/

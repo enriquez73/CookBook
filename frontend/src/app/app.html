@@ -1,11 +1,11 @@
 <header class="topbar">
-  <a routerLink="/" class="brand">🍚 Ricette Cuociriso</a>
+  <a routerLink="/" class="brand">Ricette <em>Cuociriso</em></a>
   <nav class="topbar-actions">
-    <a routerLink="/attrezzature" pButton severity="secondary">
+    <a routerLink="/attrezzature" pButton [text]="true" severity="secondary">
       <span pButtonLabel>Attrezzature</span>
     </a>
     <a routerLink="/ricette/nuova" pButton>
-      <span pButtonLabel>+ Nuova ricetta</span>
+      <span pButtonLabel>+ Nuova<span class="hide-narrow"> ricetta</span></span>
     </a>
   </nav>
 </header>

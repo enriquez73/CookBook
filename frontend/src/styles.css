@@ -1,9 +1,20 @@
 :root {
-  --accent: #2f7d5b;
-  --bg: #f7f5f0;
-  --card: #fff;
-  --border: #ddd8cc;
-  --text: #2b2b2b;
+  /* Segue il tema chiaro/scuro del sistema, come fa PrimeNG (darkModeSelector "system"). */
+  color-scheme: light dark;
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --accent: light-dark(#3a6449, #96b9a1);
+  --bg: light-dark(#f7f3ec, #171513);
+  --card: light-dark(#fffdf9, #211e1b);
+  --border: light-dark(#e6ddd0, #36312b);
+  --text: light-dark(#2a2420, #ece6dc);
+  --muted: light-dark(#7a6f64, #a89e92);
+  --chip-bg: light-dark(#e9efe8, #26332b);
+  --chip-text: light-dark(#3a6449, #b6d2be);
+  --placeholder-bg: light-dark(#efe7da, #2a2622);
+  --shadow-soft: 0 1px 2px rgb(42 36 32 / .06), 0 8px 24px rgb(42 36 32 / .08);
+  --radius-lg: 16px;
+  --topbar-h: 4rem;
 }
 
 * {
@@ -12,30 +23,96 @@
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-body);
+  line-height: 1.5;
   background: var(--bg);
   color: var(--text);
+  -webkit-font-smoothing: antialiased;
 }
 
+/* Titoli in serif, come in una rivista di cucina. */
+h1, h2, h3, .p-card-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); }
+
+/* Testata: fondo crema traslucido, filetto sottile, wordmark serif. */
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: .75rem 1.25rem;
-  background: var(--accent);
+  gap: .75rem;
+  min-height: var(--topbar-h);
+  padding: .5rem clamp(1rem, 3vw, 2rem);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--border);
 }
 
 .brand {
-  color: #fff;
-  font-weight: 700;
-  font-size: 1.2rem;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.45rem;
+  letter-spacing: -0.015em;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand em {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--accent);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-shrink: 0;
+}
+
+.topbar-actions .p-button {
+  border-radius: 999px;
+}
+
+/* I link con aspetto da bottone (pButton) non vanno sottolineati. */
+a.p-button {
   text-decoration: none;
 }
 
+.topbar-actions a {
+  white-space: nowrap;
+}
+
+/* Su schermi stretti: titolo più piccolo e bottoni compatti. */
+@media (max-width: 30rem) {
+  .brand { font-size: 1.05rem; }
+  .topbar-actions { gap: .15rem; }
+  .topbar-actions .p-button { padding: .35rem .6rem; font-size: .85rem; }
+  .hide-narrow { display: none; }
+}
+
 .container {
-  max-width: 1000px;
-  margin: 1.5rem auto;
-  padding: 0 1rem;
+  max-width: 1200px;
+  margin: clamp(1.5rem, 4vw, 2.5rem) auto 4rem;
+  padding: 0 clamp(1rem, 3vw, 2rem);
+}
+
+/* Card PrimeNG: niente bordo duro, ombra morbida e angoli più arrotondati. */
+.p-card {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
 }
 
 .btn {
@@ -76,28 +153,28 @@ body {
 .card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 1rem;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 1rem;
+  gap: clamp(1rem, 2.5vw, 1.75rem);
 }
 
 .chip {
   display: inline-block;
   padding: .1rem .55rem;
   border-radius: 999px;
-  background: #e6efe9;
-  color: var(--accent);
+  background: var(--chip-bg);
+  color: var(--chip-text);
   font-size: .8rem;
   margin: 0 .25rem .25rem 0;
 }
 
 .muted {
-  color: #777;
+  color: var(--muted);
 }
 
 .error {

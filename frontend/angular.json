@@ -52,6 +52,7 @@
               }
             ],
             "styles": [
+              "@fontsource-variable/fraunces/index.css",
               "src/styles.css"
             ]
           },

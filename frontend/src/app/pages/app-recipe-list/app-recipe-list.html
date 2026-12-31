@@ -1,3 +1,11 @@
+<header class="page-intro">
+  <p class="eyebrow">Il ricettario di casa</p>
+  <h1>Le ricette</h1>
+  @if (!loading() && recipes().length) {
+    <p class="muted">{{ recipes().length }} {{ recipes().length === 1 ? 'ricetta' : 'ricette' }} da preparare</p>
+  }
+</header>
+
 <p-card class="filters">
   <div class="row">
     <input pInputText type="search" placeholder="Cerca per titolo, ingrediente, tag…"
