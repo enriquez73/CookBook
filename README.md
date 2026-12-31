@@ -3,7 +3,7 @@
 App per raccogliere ricette da preparare con il cuociriso Bear (4 tazze di riso crudo, vaporiera), con foto e video.
 
 - **Backend**: ASP.NET Core Web API (`src/`, Api / Application / Domain / Infrastructure), EF Core.
-  PostgreSQL in sviluppo e per il deploy (`Database:Provider = Postgres`). In locale, `appsettings.Development.json` punta al PostgreSQL del Raspberry (`192.168.1.11:5432`); credenziali e database si configurano nel file o via variabili d'ambiente.
+  PostgreSQL in sviluppo, nei test e per il deploy. In locale, `appsettings.Development.json` punta al PostgreSQL del Raspberry (`192.168.2.11:5432`); la password va negli user secrets (`dotnet user-secrets set "ConnectionStrings:Default" "..." --project src/Cookbook.Api`) o in una variabile d'ambiente.
 - **Frontend**: Angular (`frontend/`), interfaccia in italiano.
 - **Media**: foto e video caricati salvati in `App_Data/media` (`Storage:MediaPath`) e serviti su `/media/...`; le immagini aggiunte tramite URL vengono scaricate in `App_Data/media/images`. I video possono anche essere link esterni (YouTube/Vimeo).
 
@@ -12,7 +12,7 @@ App per raccogliere ricette da preparare con il cuociriso Bear (4 tazze di riso 
 
 ## Avvio in locale
 ```bash
-# 1) API (http://localhost:5000, https://localhost:5001 col profilo "https"; Development, SQLite, schema creato al primo avvio)
+# 1) API (http://localhost:5000, https://localhost:5001 col profilo "https"; Development, migrazioni applicate al primo avvio)
 dotnet run --project src/Cookbook.Api --launch-profile http
 
 # 2) Frontend (http://localhost:4200, proxy verso l'API per /api e /media)
@@ -45,9 +45,9 @@ Attrezzature: gestite a database e identificate da uno slug. Quelle iniziali son
 
 ## Test
 ```bash
-dotnet test
+dotnet test tests/Cookbook.IntegrationTests
 ```
-I test di integrazione usano un database SQLite temporaneo. Con un runtime più recente di .NET 9 usa `DOTNET_ROLL_FORWARD=Major dotnet test`.
+I test di integrazione avviano un PostgreSQL temporaneo in Docker (Testcontainers), quindi serve Docker in esecuzione. Con un runtime più recente di .NET 9 usa `DOTNET_ROLL_FORWARD=Major dotnet test`.
 
 ## Deploy automatico (Raspberry)
 Il workflow `.github/workflows/deploy-raspi.yml` si avvia a ogni push su `master` (oppure manualmente da GitHub Actions). GitHub costruisce le immagini ARM64 dell'API e del frontend, le pubblica su GHCR con un tag legato al commit e poi chiede al runner sul Raspberry di scaricarle e riavviare Compose.

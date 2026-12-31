@@ -50,9 +50,9 @@ public sealed class RecipesApiTests(ApiFactory factory) : IClassFixture<ApiFacto
     }
 
     [Fact]
-    public async Task Create_RejectsMoreThanFourServings()
+    public async Task Create_RejectsMoreThanMaxServings()
     {
-        var res = await _client.PostAsJsonAsync("/api/recipes", NewRecipe("Troppo", servings: 6));
+        var res = await _client.PostAsJsonAsync("/api/recipes", NewRecipe("Troppo", servings: 101));
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
     }
 

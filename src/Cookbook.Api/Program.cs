@@ -51,17 +51,10 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
 var app = builder.Build();
 app.UseSerilogRequestLogging();
 
-// Adopt databases created by the previous EnsureCreated-based startup, then apply migrations.
+// Apply pending migrations at startup.
 using (var scope = app.Services.CreateScope())
 {
-    var connection = builder.Configuration.GetConnectionString("Default");
-    if (connection?.StartsWith("Data Source=", StringComparison.OrdinalIgnoreCase) == true
-        && Path.GetDirectoryName(connection["Data Source=".Length..]) is { Length: > 0 } dir)
-    {
-        Directory.CreateDirectory(dir);
-    }
     var db = scope.ServiceProvider.GetRequiredService<CookbookDbContext>();
-    AdoptEnsureCreatedDatabase(db);
     db.Database.Migrate();
 }
 
@@ -107,33 +100,5 @@ if (app.Environment.WebRootPath is { } webRoot && File.Exists(Path.Combine(webRo
 }
 
 app.Run();
-
-static void AdoptEnsureCreatedDatabase(CookbookDbContext db)
-{
-    var connection = db.Database.GetDbConnection();
-    connection.Open();
-    try
-    {
-        var tables = connection.GetSchema("Tables");
-        var hasRecipes = tables.Rows.Cast<System.Data.DataRow>()
-            .Any(row => string.Equals(row["TABLE_NAME"]?.ToString(), "Recipes", StringComparison.OrdinalIgnoreCase));
-        var hasHistory = tables.Rows.Cast<System.Data.DataRow>()
-            .Any(row => string.Equals(row["TABLE_NAME"]?.ToString(), "__EFMigrationsHistory", StringComparison.OrdinalIgnoreCase));
-        if (!hasRecipes || hasHistory) return;
-
-        db.Database.ExecuteSqlRaw("""
-            CREATE TABLE "__EFMigrationsHistory" (
-                "MigrationId" character varying(150) NOT NULL CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY,
-                "ProductVersion" character varying(32) NOT NULL
-            );
-            INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
-            VALUES ('20261121165600_Initial', '10.0.15');
-            """);
-    }
-    finally
-    {
-        connection.Close();
-    }
-}
 
 public partial class Program;
